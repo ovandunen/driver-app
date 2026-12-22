@@ -9,8 +9,8 @@ import ao.ridehailing.driver.core.mqtt.OnlineSession
 import ao.ridehailing.driver.core.network.ChatUploadApi
 import ao.ridehailing.driver.core.network.DriverStatusApi
 import ao.ridehailing.driver.core.network.EarningsApi
+import ao.ridehailing.driver.core.network.LiveOnboardingApi
 import ao.ridehailing.driver.core.network.MockChatUploadApi
-import ao.ridehailing.driver.core.network.MockOnboardingApi
 import ao.ridehailing.driver.core.network.MockPayoutApi
 import ao.ridehailing.driver.core.network.MockReferralApi
 import ao.ridehailing.driver.core.network.MockReportApi
@@ -38,7 +38,7 @@ import javax.inject.Singleton
 @Module
 @InstallIn(SingletonComponent::class)
 abstract class StatusBindModule {
-    @Binds @Singleton abstract fun onboarding(impl: MockOnboardingApi): OnboardingApi
+    @Binds @Singleton abstract fun onboarding(impl: LiveOnboardingApi): OnboardingApi
     @Binds @Singleton abstract fun status(impl: ao.ridehailing.driver.core.network.LiveDriverStatusApi): DriverStatusApi
     @Binds @Singleton abstract fun earnings(impl: ao.ridehailing.driver.core.network.LiveEarningsApi): EarningsApi
     @Binds @Singleton abstract fun payout(impl: MockPayoutApi): PayoutApi

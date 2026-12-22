@@ -47,6 +47,11 @@ object NetworkModule {
     fun liveApi(retrofit: Retrofit): ao.ridehailing.driver.core.network.DriverLiveApi =
         retrofit.create(ao.ridehailing.driver.core.network.DriverLiveApi::class.java)
 
+    @Provides
+    @Singleton
+    fun onboardingHttp(retrofit: Retrofit): ao.ridehailing.driver.core.network.OnboardingHttp =
+        retrofit.create(ao.ridehailing.driver.core.network.OnboardingHttp::class.java)
+
     private fun baseUrl(): String {
         val raw = BuildConfig.BACKEND_BASE_URL
         return if (raw.endsWith("/")) raw else "$raw/"
