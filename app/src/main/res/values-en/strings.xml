@@ -10,7 +10,7 @@
     <string name="auth_otp_hint">4-digit code</string>
     <string name="auth_verify">Confirm</string>
     <string name="auth_change_number">Change number</string>
-    <string name="auth_error_invalid_phone">Enter a valid Angolan number.</string>
+    <string name="auth_error_invalid_phone">Enter a valid international number, including the country code.</string>
     <string name="auth_error_invalid_code">Enter the 4-digit code.</string>
     <string name="auth_error_request">Could not reach the server. Try again.</string>
     <string name="home_offline_title">You are offline</string>

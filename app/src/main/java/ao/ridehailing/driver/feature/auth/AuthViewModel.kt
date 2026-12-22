@@ -16,7 +16,7 @@ class AuthViewModel @Inject constructor(
 
     fun sendOtp(rawPhone: String) {
         if (currentState is AuthState.SendingOtp || currentState is AuthState.Verifying) return
-        val phone = AngolanPhone.normalize(rawPhone)
+        val phone = PhoneNumber.normalize(rawPhone)
         if (phone == null) {
             setState(AuthState.Error(AuthState.Error.Reason.InvalidPhone))
             return

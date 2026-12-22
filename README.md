@@ -14,4 +14,4 @@ There is no `google-services.json` yet. Firebase auto-init is removed so the pro
 
 ## Phase 1
 
-Phone entry accepts an Angolan mobile number (`9` plus 8 digits, with or without `+244`). OTP verify stores the access token in `EncryptedSharedPreferences` and opens the home stub. Other routes exist as titles only.
+Phone entry accepts an international E.164 number, including the country code. OTP verify stores the access token in `EncryptedSharedPreferences` and opens the home stub. Other routes exist as titles only.

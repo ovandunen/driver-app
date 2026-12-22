@@ -48,22 +48,35 @@ class AuthViewModelTest {
         val viewModel = viewModel()
         viewModel.state.test {
             assertEquals(AuthState.Idle, awaitItem())
-            viewModel.sendOtp("812345678")
+            viewModel.sendOtp("912345678")
             assertEquals(AuthState.Error(AuthState.Error.Reason.InvalidPhone), awaitItem())
         }
         coVerify(exactly = 0) { repository.sendOtp(any()) }
     }
 
     @Test
-    fun sendOtp_normalizesLocalNumber() = runTest(dispatcher) {
+    fun sendOtp_normalizesSpacedInternationalNumber() = runTest(dispatcher) {
         coEvery { repository.sendOtp("+244912345678") } returns NetworkResult.Success(Unit)
         val viewModel = viewModel()
         viewModel.state.test {
             assertEquals(AuthState.Idle, awaitItem())
-            viewModel.sendOtp("912 345 678")
+            viewModel.sendOtp("+244 912 345 678")
             assertEquals(AuthState.SendingOtp, awaitItem())
             advanceUntilIdle()
             assertEquals(AuthState.OtpSent("+244912345678"), awaitItem())
+        }
+    }
+
+    @Test
+    fun sendOtp_acceptsForeignCountryCode() = runTest(dispatcher) {
+        coEvery { repository.sendOtp("+351912345678") } returns NetworkResult.Success(Unit)
+        val viewModel = viewModel()
+        viewModel.state.test {
+            assertEquals(AuthState.Idle, awaitItem())
+            viewModel.sendOtp("+351912345678")
+            assertEquals(AuthState.SendingOtp, awaitItem())
+            advanceUntilIdle()
+            assertEquals(AuthState.OtpSent("+351912345678"), awaitItem())
         }
     }
 
@@ -86,7 +99,7 @@ class AuthViewModelTest {
         val viewModel = viewModel()
         viewModel.state.test {
             assertEquals(AuthState.Idle, awaitItem())
-            viewModel.sendOtp("912345678")
+            viewModel.sendOtp("+244912345678")
             assertEquals(AuthState.SendingOtp, awaitItem())
             advanceUntilIdle()
             assertEquals(AuthState.Error(AuthState.Error.Reason.RequestFailed), awaitItem())
@@ -100,9 +113,9 @@ class AuthViewModelTest {
         val viewModel = viewModel()
         viewModel.state.test {
             assertEquals(AuthState.Idle, awaitItem())
-            viewModel.sendOtp("912345678")
+            viewModel.sendOtp("+244912345678")
             assertEquals(AuthState.SendingOtp, awaitItem())
-            viewModel.sendOtp("912345678")
+            viewModel.sendOtp("+244912345678")
             advanceUntilIdle()
             assertEquals(AuthState.OtpSent("+244912345678"), awaitItem())
         }
@@ -124,7 +137,7 @@ class AuthViewModelTest {
     fun verifyOtp_rejectsShortCode() = runTest(dispatcher) {
         coEvery { repository.sendOtp("+244912345678") } returns NetworkResult.Success(Unit)
         val viewModel = viewModel()
-        viewModel.sendOtp("912345678")
+        viewModel.sendOtp("+244912345678")
         advanceUntilIdle()
         viewModel.state.test {
             assertEquals(AuthState.OtpSent("+244912345678"), awaitItem())
@@ -144,7 +157,7 @@ class AuthViewModelTest {
             VerifiedSession("tok", "drv-1", "2026-12-01T00:00:00Z"),
         )
         val viewModel = viewModel()
-        viewModel.sendOtp("912345678")
+        viewModel.sendOtp("+244912345678")
         advanceUntilIdle()
         viewModel.state.test {
             assertEquals(AuthState.OtpSent("+244912345678"), awaitItem())
@@ -161,7 +174,7 @@ class AuthViewModelTest {
         coEvery { repository.sendOtp("+244912345678") } returns NetworkResult.Success(Unit)
         coEvery { repository.verifyOtp("+244912345678", "1234") } returns NetworkResult.Failure()
         val viewModel = viewModel()
-        viewModel.sendOtp("912345678")
+        viewModel.sendOtp("+244912345678")
         advanceUntilIdle()
         viewModel.state.test {
             assertEquals(AuthState.OtpSent("+244912345678"), awaitItem())
@@ -184,7 +197,7 @@ class AuthViewModelTest {
             VerifiedSession("tok", "drv-1", "2026-12-01T00:00:00Z"),
         )
         val viewModel = viewModel()
-        viewModel.sendOtp("912345678")
+        viewModel.sendOtp("+244912345678")
         advanceUntilIdle()
         viewModel.verifyOtp("0000")
         advanceUntilIdle()
@@ -204,7 +217,7 @@ class AuthViewModelTest {
     fun editPhone_returnsToIdle() = runTest(dispatcher) {
         coEvery { repository.sendOtp("+244912345678") } returns NetworkResult.Success(Unit)
         val viewModel = viewModel()
-        viewModel.sendOtp("912345678")
+        viewModel.sendOtp("+244912345678")
         advanceUntilIdle()
         viewModel.state.test {
             assertEquals(AuthState.OtpSent("+244912345678"), awaitItem())

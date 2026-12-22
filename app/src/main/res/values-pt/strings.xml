@@ -10,7 +10,7 @@
     <string name="auth_otp_hint">Código de 4 dígitos</string>
     <string name="auth_verify">Confirmar</string>
     <string name="auth_change_number">Alterar número</string>
-    <string name="auth_error_invalid_phone">Introduza um número angolano válido.</string>
+    <string name="auth_error_invalid_phone">Introduza um número internacional válido, com indicativo.</string>
     <string name="auth_error_invalid_code">Introduza o código de 4 dígitos.</string>
     <string name="auth_error_request">Não foi possível contactar o servidor. Tente novamente.</string>
 </resources>

@@ -74,10 +74,9 @@ private fun PhoneStep(
         Spacer(modifier = Modifier.height(24.dp))
         OutlinedTextField(
             value = phone,
-            onValueChange = { phone = it.filter { char -> char.isDigit() }.take(9) },
+            onValueChange = { phone = it.filter { char -> char.isDigit() || char == '+' }.take(16) },
             modifier = Modifier.fillMaxWidth(),
             label = { Text(stringResource(R.string.auth_phone_hint)) },
-            prefix = { Text(stringResource(R.string.auth_phone_prefix)) },
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone),
             singleLine = true,
             enabled = !busy,
