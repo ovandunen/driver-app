@@ -22,6 +22,7 @@ data class EarningsStats(
     val commissionAoa: Long,
     val perTrip: Long,
     val perHour: Long,
+    val rideIds: List<String> = emptyList(),
 )
 
 object EarningsMath {
@@ -39,7 +40,7 @@ object EarningsMath {
         val count = selected.size
         val perTrip = if (count == 0) 0 else total / count
         val perHour = if (minutes == 0) 0 else total * 60 / minutes
-        return EarningsStats(count, minutes, total, selected.sumOf { it.commissionAoa }, perTrip, perHour)
+        return EarningsStats(count, minutes, total, selected.sumOf { it.commissionAoa }, perTrip, perHour, selected.map { it.rideId })
     }
 
     fun rate(cancelled: Int, offered: Int): Int = if (offered == 0) 0 else cancelled * 100 / offered

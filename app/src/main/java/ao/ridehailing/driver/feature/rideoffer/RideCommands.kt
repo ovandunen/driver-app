@@ -1,7 +1,8 @@
 package ao.ridehailing.driver.feature.rideoffer
 
 object RideCommands {
-    fun accept(rideId: String, messageId: String) = wrap("ride.accept", messageId, """{"rideId":"$rideId"}""")
+    fun accept(rideId: String, messageId: String, driverId: String = "") =
+        wrap("ride.accept", messageId, """{"rideId":"$rideId","driverId":"$driverId"}""")
     fun decline(rideId: String, messageId: String) = wrap("ride.decline", messageId, """{"rideId":"$rideId"}""")
     fun state(state: String, timestamp: String, driverId: String, messageId: String) =
         wrap("ride.state", messageId, """{"state":"$state","timestamp":"$timestamp","driverId":"$driverId"}""")

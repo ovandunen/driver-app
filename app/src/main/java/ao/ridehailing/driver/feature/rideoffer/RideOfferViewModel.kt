@@ -15,7 +15,6 @@ import javax.inject.Inject
 sealed interface OfferUi {
     data object Idle : OfferUi
     data class Showing(val offer: RideOffer, val seconds: Int) : OfferUi
-    data class Paused(val seconds: Int) : OfferUi
     data object Accepted : OfferUi
     data object Declined : OfferUi
 }
@@ -31,44 +30,38 @@ class RideOfferViewModel @Inject constructor(
         private set
     var ratingScore: Int = 0
         private set
+    var acceptedRideId: String? = null
+        private set
+    var acceptedPassengerId: String = ""
+        private set
     private val seenRides = HashSet<String>()
     private val seenTokens = HashSet<String>()
 
     fun onMessage(json: String) {
         val offer = parser.parse(json) ?: return
-        if (!seenRides.add(offer.rideId) || states.value is OfferUi.Paused) return
+        if (!seenRides.add(offer.rideId)) return
         states.value = OfferUi.Showing(offer, 15)
     }
 
     fun tick() {
-        when (val current = states.value) {
-            is OfferUi.Showing -> if (current.seconds <= 1) decline(current.offer) else {
-                states.value = current.copy(seconds = current.seconds - 1)
-            }
-            is OfferUi.Paused -> if (current.seconds <= 1) {
-                consecutiveDeclines = 0
-                states.value = OfferUi.Idle
-            } else {
-                states.value = current.copy(seconds = current.seconds - 1)
-            }
-            else -> Unit
+        val current = states.value as? OfferUi.Showing ?: return
+        if (current.seconds <= 1) decline(current.offer) else {
+            states.value = current.copy(seconds = current.seconds - 1)
         }
     }
 
-    fun accept() {
+    fun accept(driverId: String = "") {
         val offer = (states.value as? OfferUi.Showing)?.offer ?: return
-        publish(TopicMapper.rideAccept(offer.rideId), RideCommands.accept(offer.rideId, offer.messageId))
+        publish(TopicMapper.rideAccept(offer.rideId), RideCommands.accept(offer.rideId, offer.messageId, driverId))
         consecutiveDeclines = 0
+        acceptedRideId = offer.rideId
+        acceptedPassengerId = offer.passengerId
         states.value = OfferUi.Accepted
     }
 
     fun decline() {
         val offer = (states.value as? OfferUi.Showing)?.offer ?: return
         decline(offer)
-    }
-
-    fun resume() {
-        if (states.value is OfferUi.Paused) states.value = OfferUi.Idle
     }
 
     fun onRating(json: String) {
@@ -81,7 +74,7 @@ class RideOfferViewModel @Inject constructor(
     private fun decline(offer: RideOffer) {
         publish(TopicMapper.rideDecline(offer.rideId), RideCommands.decline(offer.rideId, offer.messageId))
         consecutiveDeclines += 1
-        states.value = if (consecutiveDeclines >= 3) OfferUi.Paused(120) else OfferUi.Declined
+        states.value = OfferUi.Declined
     }
 
     private fun publish(topic: String, body: String) {

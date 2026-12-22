@@ -2,12 +2,15 @@ package ao.ridehailing.driver.feature.home
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import ao.ridehailing.driver.core.location.LocationFix
 import ao.ridehailing.driver.core.location.LocationPulse
 import ao.ridehailing.driver.core.mqtt.DriverStatusBody
 import ao.ridehailing.driver.core.mqtt.DriverTopics
+import ao.ridehailing.driver.core.mqtt.MqttConnectionManager
 import ao.ridehailing.driver.core.mqtt.MqttQos
 import ao.ridehailing.driver.core.mqtt.OnlineSession
 import ao.ridehailing.driver.core.mqtt.TopicMapper
+import kotlinx.coroutines.delay
 import ao.ridehailing.driver.core.network.DriverStatusApi
 import ao.ridehailing.driver.core.network.NetworkResult
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -35,6 +38,7 @@ class HomeViewModel @Inject constructor(
     private val session: OnlineSession,
     private val pulse: LocationPulse,
     private val presence: PresenceControl,
+    private val location: LocationFix,
 ) : ViewModel() {
     private val states = MutableStateFlow<HomeState>(HomeState.Offline)
     val state: StateFlow<HomeState> = states.asStateFlow()
@@ -65,11 +69,28 @@ class HomeViewModel @Inject constructor(
 
     private suspend fun enterOnline(driverId: String) {
         presence.start()
+        val broker = session as? MqttConnectionManager
+        if (broker != null) {
+            var waits = 0
+            while (!broker.isReady() && waits < 20) {
+                delay(250)
+                waits += 1
+            }
+            if (!broker.isReady()) {
+                states.value = HomeState.Error("mqtt")
+                return
+            }
+        }
         session.subscribe(DriverTopics.rideOffers(driverId), MqttQos.AT_LEAST_ONCE)
         session.subscribe(DriverTopics.demandZones(driverId), MqttQos.AT_MOST_ONCE)
         session.publish(TopicMapper.driverStatus(driverId), DriverStatusBody.online(), MqttQos.AT_LEAST_ONCE)
         pulse.start {
-            session.publish(DriverTopics.driverLocation(driverId), """{"type":"driver.location","payload":{"lat":0,"lng":0}}""", MqttQos.AT_MOST_ONCE)
+            val fix = location.current() ?: return@start
+            session.publish(
+                DriverTopics.driverLocation(driverId),
+                """{"type":"driver.location","payload":{"lat":${fix.lat},"lng":${fix.lng}}}""",
+                MqttQos.AT_MOST_ONCE,
+            )
         }
         states.value = HomeState.Online
     }

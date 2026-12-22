@@ -19,33 +19,41 @@ import ao.ridehailing.driver.R
 import ao.ridehailing.driver.core.money.AoaFormat
 
 @Composable
-fun RideOfferOverlay(viewModel: RideOfferViewModel = hiltViewModel()) {
+fun RideOfferOverlay(
+    driverId: String = "",
+    viewModel: RideOfferViewModel = hiltViewModel(),
+    onAccepted: (String) -> Unit = {},
+) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     BackHandler { }
     val showing = state as? OfferUi.Showing
-    if (showing == null && state !is OfferUi.Paused) return
-    val offer = showing?.offer
+    if (showing == null) {
+        if (state is OfferUi.Accepted) {
+            androidx.compose.runtime.LaunchedEffect(state) {
+                val accepted = viewModel.acceptedRideId
+                if (!accepted.isNullOrBlank()) onAccepted(accepted)
+            }
+        }
+        return
+    }
+    val offer = showing.offer
     Column(Modifier.padding(24.dp)) {
         Text(stringResource(R.string.ride_offer_title))
-        Text(stringResource(R.string.ride_offer_seconds, showing?.seconds ?: (state as OfferUi.Paused).seconds))
+        Text(stringResource(R.string.ride_offer_seconds, showing.seconds))
         Text(stringResource(R.string.ride_offer_pickup))
-        Text(offer?.pickupAddress.orEmpty())
+        Text(offer.pickupAddress)
         Text(stringResource(R.string.ride_offer_destination))
-        Text(offer?.destinationAddress.orEmpty())
-        Text(offer?.distanceKm?.toString().orEmpty())
-        Text(offer?.durationMin?.toString().orEmpty())
+        Text(offer.destinationAddress)
+        Text(offer.distanceKm.toString())
+        Text(offer.durationMin.toString())
         Text(stringResource(R.string.ride_offer_payout_label))
-        Text(AoaFormat.format(offer?.payoutAoa ?: 0))
-        Text(offer?.passengerRating?.toString().orEmpty())
-        if (state is OfferUi.Paused) {
-            Text(stringResource(R.string.offer_paused))
-            Button(onClick = viewModel::resume) { Text(stringResource(R.string.offer_resume)) }
-        }
+        Text(AoaFormat.format(offer.payoutAoa))
+        Text(offer.passengerRating.toString())
         Row(Modifier.fillMaxWidth()) {
             OutlinedButton(onClick = viewModel::decline, Modifier.weight(1f)) {
                 Text(stringResource(R.string.ride_offer_decline))
             }
-            Button(onClick = viewModel::accept, Modifier.weight(1f)) {
+            Button(onClick = { viewModel.accept(driverId) }, Modifier.weight(1f)) {
                 Text(stringResource(R.string.ride_offer_accept))
             }
         }

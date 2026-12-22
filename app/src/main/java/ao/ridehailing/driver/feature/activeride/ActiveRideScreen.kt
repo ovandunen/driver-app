@@ -12,7 +12,9 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import ao.ridehailing.driver.R
+import ao.ridehailing.driver.core.location.LocationFix
 import ao.ridehailing.driver.feature.activeride.components.NavigationPanel
+import dagger.hilt.android.EntryPointAccessors
 
 @Composable
 fun ActiveRideScreen(
@@ -20,16 +22,35 @@ fun ActiveRideScreen(
     driverId: String,
     now: String,
     eta: String,
-    onExternal: () -> Unit,
     onChat: () -> Unit,
     onCall: () -> Unit,
     viewModel: ActiveRideViewModel = hiltViewModel(),
 ) {
     val stage by viewModel.stage.collectAsStateWithLifecycle()
-    androidx.compose.runtime.LaunchedEffect(rideId) { viewModel.restore(rideId, driverId, now) }
+    val context = androidx.compose.ui.platform.LocalContext.current
+    val location = EntryPointAccessors.fromApplication(
+        context.applicationContext,
+        ao.ridehailing.driver.feature.home.DriverHomeEntryPoint::class.java,
+    ).location()
+    val fix = location.current()
+    val mqtt = dagger.hilt.android.EntryPointAccessors.fromApplication(
+        context.applicationContext,
+        ao.ridehailing.driver.feature.home.DriverHomeEntryPoint::class.java,
+    ).mqtt()
+    androidx.compose.runtime.LaunchedEffect(rideId) {
+        viewModel.restore(rideId, driverId, now)
+        mqtt.messages.collect { message ->
+            if (message.topic.endsWith("/state") && message.body.contains(rideId)) {
+                val wire = message.body.substringAfter("\"state\":\"").substringBefore("\"")
+                if (wire.isNotBlank() && !wire.contains("{")) viewModel.onRemoteState(wire)
+                val passenger = message.body.substringAfter("\"passengerId\":\"").substringBefore("\"")
+                if (passenger.isNotBlank() && !passenger.contains("{")) viewModel.onPassenger(passenger)
+            }
+        }
+    }
     Column(Modifier.padding(24.dp)) {
         Text(stringResource(R.string.nav_active_ride))
-        NavigationPanel(eta, onExternal)
+        NavigationPanel(eta, fix?.lat ?: -8.8390, fix?.lng ?: 13.2894)
         Button(onClick = onCall) { Text(stringResource(R.string.nav_call)) }
         Button(onClick = onChat) { Text(stringResource(R.string.nav_chat)) }
         val label = when (stage) {

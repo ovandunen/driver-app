@@ -136,32 +136,16 @@ class RideOfferViewModelTest {
     }
 
     @Test
-    fun threeDeclinesPauseForTwoMinutesThenReset() {
+    fun threeDeclinesStillAllowTheNextOffer() {
         viewModel.onMessage(offer("R-1"))
         viewModel.decline()
         viewModel.onMessage(offer("R-2"))
         viewModel.decline()
         viewModel.onMessage(offer("R-3"))
         viewModel.decline()
-        assertEquals(OfferUi.Paused(120), viewModel.state.value)
         viewModel.onMessage(offer("R-4"))
-        assertTrue(viewModel.state.value is OfferUi.Paused)
-        repeat(119) { viewModel.tick() }
-        assertEquals(OfferUi.Paused(1), viewModel.state.value)
-        viewModel.tick()
-        assertEquals(OfferUi.Idle, viewModel.state.value)
-        assertEquals(0, viewModel.consecutiveDeclines)
-    }
-
-    @Test
-    fun resumeAllowsOffersAgain() {
-        repeat(3) {
-            viewModel.onMessage(offer("R-$it"))
-            viewModel.decline()
-        }
-        viewModel.resume()
-        viewModel.onMessage(offer("R-9"))
         assertTrue(viewModel.state.value is OfferUi.Showing)
+        assertEquals("R-4", (viewModel.state.value as OfferUi.Showing).offer.rideId)
     }
 }
 
@@ -184,7 +168,7 @@ class HomeViewModelTest {
 
     @Test
     fun onlineSubscribesAndOfflineDisconnects() = runTest(dispatcher) {
-        val viewModel = HomeViewModel(MemoryStatusApi(), session, pulse, presence)
+        val viewModel = HomeViewModel(MemoryStatusApi(), session, pulse, presence, ao.ridehailing.driver.MemoryFix())
         viewModel.goOnline("D-1")
         advanceUntilIdle()
         assertEquals(HomeState.Online, viewModel.state.value)
@@ -202,7 +186,7 @@ class HomeViewModelTest {
 
     @Test
     fun statusFailureStaysInError() = runTest(dispatcher) {
-        val viewModel = HomeViewModel(FailingStatusApi(), session, pulse, presence)
+        val viewModel = HomeViewModel(FailingStatusApi(), session, pulse, presence, ao.ridehailing.driver.MemoryFix())
         viewModel.goOnline("D-1")
         advanceUntilIdle()
         assertEquals(HomeState.Error("offline"), viewModel.state.value)

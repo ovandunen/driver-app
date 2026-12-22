@@ -6,10 +6,13 @@ import androidx.compose.runtime.getValue
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
+import androidx.navigation.navArgument
 import ao.ridehailing.driver.BuildConfig
+import ao.ridehailing.driver.core.mqtt.MqttConnectionManager
 import ao.ridehailing.driver.core.storage.TokenStore
 import ao.ridehailing.driver.feature.activeride.ActiveRideScreen
 import ao.ridehailing.driver.feature.auth.AuthScreen
@@ -19,6 +22,7 @@ import ao.ridehailing.driver.feature.chat.ChatScreen
 import ao.ridehailing.driver.feature.chat.ChatViewModel
 import ao.ridehailing.driver.feature.earnings.EarningsScreen
 import ao.ridehailing.driver.feature.earnings.EarningsViewModel
+import ao.ridehailing.driver.feature.home.DriverHomeEntryPoint
 import ao.ridehailing.driver.feature.home.HomeScreen
 import ao.ridehailing.driver.feature.onboarding.OnboardingRoute
 import ao.ridehailing.driver.feature.profile.ReferralScreen
@@ -28,7 +32,9 @@ import ao.ridehailing.driver.feature.safety.ReportScreen
 import ao.ridehailing.driver.feature.safety.ReportViewModel
 import ao.ridehailing.driver.feature.wallet.WalletScreen
 import ao.ridehailing.driver.feature.wallet.WalletViewModel
+import dagger.hilt.android.EntryPointAccessors
 import dagger.hilt.android.lifecycle.HiltViewModel
+import java.time.Instant
 import java.time.LocalDate
 import javax.inject.Inject
 
@@ -36,13 +42,13 @@ object Routes {
     const val Auth = "auth"
     const val Home = "home"
     const val RideOffer = "rideOffer"
-    const val ActiveRide = "activeRide"
-    const val Call = "call"
-    const val Chat = "chat"
+    const val ActiveRide = "activeRide/{rideId}"
+    const val Call = "call/{rideId}"
+    const val Chat = "chat/{rideId}"
     const val Earnings = "earnings"
     const val Wallet = "wallet"
     const val Referral = "referral"
-    const val Report = "report"
+    const val Report = "report/{rideId}/{passengerId}"
     const val Onboarding = "onboarding"
 }
 
@@ -51,7 +57,7 @@ class SessionViewModel @Inject constructor(store: TokenStore) : ViewModel() {
     val driverId: String = if (BuildConfig.DEV_BYPASS_LOGIN) {
         BuildConfig.DEV_DRIVER_ID
     } else {
-        store.driverId() ?: "D-1"
+        store.driverId() ?: ""
     }
 }
 
@@ -83,35 +89,89 @@ fun AppRoot(session: SessionViewModel = hiltViewModel()) {
         }
         composable(Routes.Onboarding) { OnboardingRoute(driverId) }
         composable(Routes.RideOffer) { RideOfferOverlay() }
-        composable(Routes.ActiveRide) {
-            ActiveRideScreen(rideId = "R-1", driverId = driverId, now = "2026-10-27T10:18:00Z", eta = "12 min", onExternal = {}, onChat = { navController.navigate(Routes.Chat) }, onCall = { navController.navigate(Routes.Call) })
+        composable(
+            Routes.ActiveRide,
+            arguments = listOf(navArgument("rideId") { type = NavType.StringType }),
+        ) { entry ->
+            val rideId = entry.arguments?.getString("rideId").orEmpty()
+            ActiveRideScreen(
+                rideId = rideId,
+                driverId = driverId,
+                now = Instant.now().toString(),
+                eta = "12 min",
+                onChat = { navController.navigate("chat/$rideId") },
+                onCall = { navController.navigate("call/$rideId") },
+            )
         }
-        composable(Routes.Call) { CallRoute("R-1") }
-        composable(Routes.Chat) { ChatRoute("R-1") }
+        composable(
+            Routes.Call,
+            arguments = listOf(navArgument("rideId") { type = NavType.StringType }),
+        ) { entry -> CallRoute(entry.arguments?.getString("rideId").orEmpty()) }
+        composable(
+            Routes.Chat,
+            arguments = listOf(navArgument("rideId") { type = NavType.StringType }),
+        ) { entry -> ChatRoute(entry.arguments?.getString("rideId").orEmpty()) }
         composable(Routes.Earnings) { EarningsRoute() }
         composable(Routes.Wallet) { WalletRoute() }
         composable(Routes.Referral) { ReferralRoute() }
-        composable(Routes.Report) { ReportRoute("P-1", "R-1") }
+        composable(
+            Routes.Report,
+            arguments = listOf(
+                navArgument("rideId") { type = NavType.StringType },
+                navArgument("passengerId") { type = NavType.StringType },
+            ),
+        ) { entry ->
+            ReportRoute(
+                entry.arguments?.getString("passengerId").orEmpty(),
+                entry.arguments?.getString("rideId").orEmpty(),
+            )
+        }
     }
 }
 
 @Composable
 private fun CallRoute(rideId: String, viewModel: CallViewModel = hiltViewModel()) {
     val stage by viewModel.stage.collectAsStateWithLifecycle()
+    val mqtt = mqttManager()
+    LaunchedEffect(rideId) {
+        viewModel.start(rideId, "c-$rideId")
+        mqtt.messages.collect { message ->
+            if (message.topic.endsWith("/call/response")) viewModel.onResponse(message.body)
+        }
+    }
     CallScreen(stage, viewModel.proxyNumber, viewModel::mute, { viewModel.end(rideId) }, viewModel::shareLocation)
 }
 
 @Composable
 private fun ChatRoute(rideId: String, viewModel: ChatViewModel = hiltViewModel()) {
     val lines by viewModel.messages.collectAsStateWithLifecycle()
-    androidx.compose.runtime.LaunchedEffect(rideId) { viewModel.open(rideId) }
-    ChatScreen(lines, { viewModel.sendText(it, "local-1", "2026-10-27T10:18:00Z") }, { viewModel.sendPredefined(it, "local-2", "2026-10-27T10:18:00Z") })
+    val mqtt = mqttManager()
+    LaunchedEffect(rideId) {
+        viewModel.open(rideId)
+        mqtt.messages.collect { message ->
+            if (message.topic.endsWith("/chat")) viewModel.onIncoming(message.body)
+        }
+    }
+    ChatScreen(
+        lines,
+        { viewModel.sendText(it, "local-${System.currentTimeMillis()}", Instant.now().toString()) },
+        { viewModel.sendPredefined(it, "local-${System.currentTimeMillis()}", Instant.now().toString()) },
+    )
+}
+
+@Composable
+private fun mqttManager(): MqttConnectionManager {
+    val context = androidx.compose.ui.platform.LocalContext.current
+    return EntryPointAccessors.fromApplication(
+        context.applicationContext,
+        DriverHomeEntryPoint::class.java,
+    ).mqtt()
 }
 
 @Composable
 private fun EarningsRoute(viewModel: EarningsViewModel = hiltViewModel()) {
     val stats by viewModel.state.collectAsStateWithLifecycle()
-    val today = LocalDate.of(2026, 10, 26)
+    val today = LocalDate.now()
     androidx.compose.runtime.LaunchedEffect(Unit) { viewModel.load(today) }
     EarningsScreen(stats, { viewModel.selectPeriod(it, today) }, viewModel::selectRide)
 }

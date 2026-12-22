@@ -8,16 +8,28 @@ import android.content.Intent
 import android.os.IBinder
 import androidx.core.app.NotificationCompat
 import ao.ridehailing.driver.R
+import ao.ridehailing.driver.di.AppScope
 import dagger.hilt.android.AndroidEntryPoint
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import javax.inject.Inject
 
 @AndroidEntryPoint
 class MqttService : Service() {
     @Inject lateinit var manager: MqttConnectionManager
+    @Inject lateinit var online: DriverOnline
+    @Inject @AppScope lateinit var scope: CoroutineScope
 
     override fun onCreate() {
         super.onCreate()
         manager.listen()
+        scope.launch {
+            while (true) {
+                if (!manager.isReady()) online.start()
+                delay(1_000)
+            }
+        }
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {

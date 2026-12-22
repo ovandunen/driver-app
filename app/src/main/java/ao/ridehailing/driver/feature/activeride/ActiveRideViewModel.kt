@@ -36,6 +36,8 @@ class ActiveRideViewModel @Inject constructor(
         private set
     var driverId: String = ""
         private set
+    var passengerId: String = ""
+        private set
     var message: String? = null
         private set
 
@@ -46,7 +48,18 @@ class ActiveRideViewModel @Inject constructor(
             val saved = events.latest(nextRideId)
             if (saved != null) stages.value = stageOf(saved.state)
             session.subscribe(TopicMapper.rideState(nextRideId), MqttQos.AT_LEAST_ONCE)
+            session.subscribe(TopicMapper.rideLocation(nextRideId), MqttQos.AT_MOST_ONCE)
+            session.subscribe(TopicMapper.rideChat(nextRideId), MqttQos.AT_MOST_ONCE)
+            session.subscribe(TopicMapper.ridePayment(nextRideId), MqttQos.AT_LEAST_ONCE)
         }
+    }
+
+    fun onRemoteState(wire: String) {
+        stages.value = stageOf(wire)
+    }
+
+    fun onPassenger(id: String) {
+        if (id.isNotBlank()) passengerId = id
     }
 
     fun advance(now: String) {

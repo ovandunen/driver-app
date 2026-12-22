@@ -1,3 +1,5 @@
+import java.util.Properties
+
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.android)
@@ -6,6 +8,14 @@ plugins {
     alias(libs.plugins.hilt)
     jacoco
 }
+
+val localProperties = Properties().apply {
+    rootProject.file("local.properties").takeIf { it.exists() }?.reader(Charsets.UTF_8)?.use { load(it) }
+}
+val mapTilerKey: String = localProperties.getProperty("maptiler.api_key") ?: ""
+
+fun String.escapeForBuildConfig(): String =
+    replace("\\", "\\\\").replace("\"", "\\\"")
 
 android {
     namespace = "ao.ridehailing.driver"
@@ -35,6 +45,7 @@ android {
         buildConfigField("boolean", "DEV_BYPASS_LOGIN", "true")
         buildConfigField("String", "DEV_DRIVER_ID", "\"D-DEV-001\"")
         buildConfigField("String", "DEV_DRIVER_NAME", "\"Dev Driver\"")
+        buildConfigField("String", "MAPTILER_API_KEY", "\"${mapTilerKey.escapeForBuildConfig()}\"")
     }
 
     buildTypes {
@@ -138,6 +149,7 @@ dependencies {
     implementation(libs.firebase.messaging)
     implementation(libs.webrtc)
     implementation(libs.hivemq)
+    implementation(libs.maplibre)
 
     testImplementation(libs.json)
 

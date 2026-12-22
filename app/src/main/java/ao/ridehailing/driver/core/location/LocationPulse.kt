@@ -13,6 +13,12 @@ interface LocationPulse {
     fun stop()
 }
 
+data class GeoFix(val lat: Double, val lng: Double)
+
+interface LocationFix {
+    fun current(): GeoFix?
+}
+
 @Singleton
 class IntervalPulse @Inject constructor(
     @AppScope private val scope: CoroutineScope,

@@ -45,6 +45,12 @@ class MemorySession : OnlineSession {
     }
 }
 
+class MemoryFix : ao.ridehailing.driver.core.location.LocationFix {
+    var lat = -8.8390
+    var lng = 13.2894
+    override fun current() = ao.ridehailing.driver.core.location.GeoFix(lat, lng)
+}
+
 class MemoryPulse : LocationPulse {
     var running = false
     override fun start(block: suspend () -> Unit) {

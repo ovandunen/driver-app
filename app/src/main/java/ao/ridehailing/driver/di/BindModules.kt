@@ -1,6 +1,8 @@
 package ao.ridehailing.driver.di
 
+import ao.ridehailing.driver.core.location.AndroidLocationFix
 import ao.ridehailing.driver.core.location.IntervalPulse
+import ao.ridehailing.driver.core.location.LocationFix
 import ao.ridehailing.driver.core.location.LocationPulse
 import ao.ridehailing.driver.core.mqtt.MqttConnectionManager
 import ao.ridehailing.driver.core.mqtt.OnlineSession
@@ -8,8 +10,6 @@ import ao.ridehailing.driver.core.network.ChatUploadApi
 import ao.ridehailing.driver.core.network.DriverStatusApi
 import ao.ridehailing.driver.core.network.EarningsApi
 import ao.ridehailing.driver.core.network.MockChatUploadApi
-import ao.ridehailing.driver.core.network.MockDriverStatusApi
-import ao.ridehailing.driver.core.network.MockEarningsApi
 import ao.ridehailing.driver.core.network.MockOnboardingApi
 import ao.ridehailing.driver.core.network.MockPayoutApi
 import ao.ridehailing.driver.core.network.MockReferralApi
@@ -39,8 +39,8 @@ import javax.inject.Singleton
 @InstallIn(SingletonComponent::class)
 abstract class StatusBindModule {
     @Binds @Singleton abstract fun onboarding(impl: MockOnboardingApi): OnboardingApi
-    @Binds @Singleton abstract fun status(impl: MockDriverStatusApi): DriverStatusApi
-    @Binds @Singleton abstract fun earnings(impl: MockEarningsApi): EarningsApi
+    @Binds @Singleton abstract fun status(impl: ao.ridehailing.driver.core.network.LiveDriverStatusApi): DriverStatusApi
+    @Binds @Singleton abstract fun earnings(impl: ao.ridehailing.driver.core.network.LiveEarningsApi): EarningsApi
     @Binds @Singleton abstract fun payout(impl: MockPayoutApi): PayoutApi
     @Binds @Singleton abstract fun report(impl: MockReportApi): ReportApi
     @Binds @Singleton abstract fun referral(impl: MockReferralApi): ReferralApi
@@ -52,6 +52,7 @@ abstract class StatusBindModule {
 @InstallIn(SingletonComponent::class)
 abstract class RuntimeBindModule {
     @Binds @Singleton abstract fun pulse(impl: IntervalPulse): LocationPulse
+    @Binds @Singleton abstract fun location(impl: AndroidLocationFix): LocationFix
     @Binds @Singleton abstract fun presence(impl: AndroidPresence): PresenceControl
     @Binds @Singleton abstract fun schedule(impl: WorkOnboardingSchedule): OnboardingSchedule
     @Binds @Singleton abstract fun signalling(impl: WebSocketSignalling): SignallingClient

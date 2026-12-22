@@ -13,8 +13,11 @@ class MqttConnectionManager(
 ) : OnlineSession {
     private var config: MqttConfig? = null
     private var attempt = 0
+    private var ready = false
 
     val messages: SharedFlow<MqttMessage> = bus.stream
+
+    fun isReady() = ready
 
     fun listen() {
         scope.launch {
@@ -41,6 +44,7 @@ class MqttConnectionManager(
     }
 
     override suspend fun disconnectSession() {
+        ready = false
         gateway.disconnect()
     }
 
@@ -49,9 +53,11 @@ class MqttConnectionManager(
         try {
             gateway.connect(current)
             attempt = 0
+            ready = true
         } catch (cancelled: CancellationException) {
             throw cancelled
         } catch (_: Exception) {
+            ready = false
             retry()
         }
     }

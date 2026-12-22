@@ -13,6 +13,7 @@ data class RideOffer(
     val durationMin: Int,
     val payoutAoa: Long,
     val passengerRating: Double,
+    val passengerId: String = "",
 )
 
 @JsonClass(generateAdapter = true)
@@ -28,6 +29,7 @@ data class RideOfferPayload(
     val payoutAoa: Long,
     val passengerRating: Double,
     val expiresAt: String,
+    val passengerId: String = "",
 )
 
 @JsonClass(generateAdapter = true)
@@ -66,6 +68,7 @@ class OfferParser @Inject constructor(private val moshi: Moshi) {
             payload.durationMin,
             payload.payoutAoa,
             payload.passengerRating,
+            payload.passengerId,
         )
     }
 

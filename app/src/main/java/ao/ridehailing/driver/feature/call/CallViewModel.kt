@@ -56,6 +56,7 @@ class CallViewModel @Inject constructor(
         rideId = id
         stages.value = CallStage.Initiating
         viewModelScope.launch {
+            session.subscribe(DriverTopics.callResponse(id), MqttQos.AT_LEAST_ONCE)
             session.publish(DriverTopics.callRequest(id), RideCommands.callRequest(id, messageId), MqttQos.AT_LEAST_ONCE)
         }
     }
